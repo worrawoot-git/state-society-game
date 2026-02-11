@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Legitimacy Ruler: เกมจำลองรัฐศาสตร์</title>
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --auth: #c0392b;   /* สีแดง - อำนาจ */
+            --lib: #2980b9;    /* สีฟ้า - เสรีภาพ */
+            --leg: #27ae60;    /* สีเขียว - ความชอบธรรม */
+            --bg: #f4f6f7;
+        }
+
+        body {
+            font-family: 'Sarabun', sans-serif;
+            background-color: var(--bg);
+            color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 10px;
+        }
+
+        .container {
+            background: white;
+            width: 100%;
+            max-width: 800px;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.15);
+            text-align: center;
+            position: relative;
+        }
+
+        h1 { color: var(--primary); margin: 0 0 10px 0; font-weight: 800; }
+        h2 { color: #7f8c8d; font-size: 1.1rem; margin-bottom: 25px; font-weight: 400; }
+
+        /* Status Bar */
+        .status-bar {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 30px;
+            background: #fff;
+            padding: 15px;
+            border-radius: 15px;
+            border: 1px solid #eee;
+        }
+        .stat-item { text-align: center; }
+        .stat-label { font-size: 0.85rem; color: #666; display: block; margin-bottom: 5px; }
+        .stat-value-box { 
+            height: 10px; 
+            background: #eee; 
+            border-radius: 5px; 
+            overflow: hidden; 
+            position: relative;
+        }
+        .stat-fill { height: 100%; transition: width 0.5s ease; }
+        .stat-num { font-weight: bold; font-size: 1.2rem; margin-top: 5px; display: block;}
+
+        /* Quests */
+        .quest-box {
+            background: #fdfefe;
+            border: 2px solid #ecf0f1;
+            border-radius: 15px;
+            padding: 25px;
+            text-align: left;
+            margin-bottom: 20px;
+            position: relative;
+            min-height: 200px;
+        }
+        .quest-header { display: flex; justify-content: space-between; margin-bottom: 15px; }
+        .quest-tag { background: var(--primary); color: white; padding: 2px 10px; border-radius: 20px; font-size: 0.8rem; }
+        
+        .btn-choice {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            margin: 10px 0;
+            background: white;
+            border: 2px solid #bdc3c7;
+            border-radius: 10px;
+            text-align: left;
+            cursor: pointer;
+            font-family: 'Sarabun', sans-serif;
+            font-size: 1rem;
+            transition: 0.2s;
+        }
+        .btn-choice:hover { border-color: var(--primary); background: #ebf5fb; transform: translateX(5px); }
+
+        /* End Screen */
+        .step { display: none; }
+        .step.active { display: block; animation: fadeIn 0.5s; }
+
+        .final-badge {
+            font-size: 3rem; margin: 20px 0;
+        }
+        .analysis-text {
+            background: #f8f9fa; padding: 20px; border-radius: 10px; border-left: 5px solid var(--primary);
+            margin: 20px 0; text-align: left; line-height: 1.6;
+        }
+
+        /* Inputs */
+        input { padding: 12px; border-radius: 8px; border: 1px solid #ccc; width: 60%; font-family: 'Sarabun'; }
+        .btn-start { background: var(--primary); color: white; border: none; padding: 12px 30px; border-radius: 8px; cursor: pointer; font-size: 1.1rem; }
+        
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+<div class="container" id="game-ui">
+    
+    <div id="step-intro" class="step active">
+        <h1>⚖️ The Legitimacy Ruler</h1>
+        <h2>เกมจำลองการตัดสินใจทางการเมืองและการปกครอง</h2>
+        <div style="margin: 40px 0;">
+            <p>คุณคือผู้นำรัฐที่ต้องเผชิญกับ 10 สถานการณ์วิกฤต<br>ทุกการตัดสินใจจะส่งผลต่อชะตากรรมของประเทศ</p>
+            <input type="text" id="leader-name" placeholder="ระบุชื่อผู้นำ / ชื่อกลุ่ม...">
+        </div>
+        <button class="btn-start" onclick="startGame()">เริ่มบริหารประเทศ</button>
+    </div>
+
+    <div id="step-game" class="step">
+        <div class="status-bar">
+            <div class="stat-item">
+                <span class="stat-label">🛡️ Authority (อำนาจรัฐ)</span>
+                <div class="stat-value-box"><div class="stat-fill" id="bar-auth" style="background:var(--auth); width:50%"></div></div>
+                <span class="stat-num" id="val-auth" style="color:var(--auth)">50</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">🕊️ Liberty (เสรีภาพ)</span>
+                <div class="stat-value-box"><div class="stat-fill" id="bar-lib" style="background:var(--lib); width:50%"></div></div>
+                <span class="stat-num" id="val-lib" style="color:var(--lib)">50</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">💚 Legitimacy (ความชอบธรรม)</span>
+                <div class="stat-value-box"><div class="stat-fill" id="bar-leg" style="background:var(--leg); width:50%"></div></div>
+                <span class="stat-num" id="val-leg" style="color:var(--leg)">50</span>
+            </div>
+        </div>
+
+        <div class="quest-box">
+            <div class="quest-header">
+                <span class="quest-tag" id="quest-topic">Topic</span>
+                <span style="color:#999; font-size:0.9rem;">สถานการณ์ที่ <span id="quest-num">1</span>/10</span>
+            </div>
+            <h3 id="quest-title" style="margin-top:0;">...</h3>
+            <p id="quest-desc" style="font-size:1.1rem; line-height:1.6;">...</p>
+        </div>
+
+        <div id="choices-area">
+            </div>
+    </div>
+
+    <div id="step-result" class="step">
+        <h1>📜 บันทึกประวัติศาสตร์</h1>
+        <h2 id="res-leader"></h2>
+        
+        <div class="final-badge" id="end-icon">🏛️</div>
+        <h2 id="end-title" style="color:var(--primary); font-weight:bold;">รูปแบบรัฐของคุณคือ...</h2>
+        
+        <div class="analysis-text">
+            <p id="end-desc"></p>
+            <hr style="margin:15px 0; border:0; border-top:1px dashed #ccc;">
+            <p><strong>คะแนนสุดท้าย:</strong></p>
+            <ul style="list-style:none; padding:0;">
+                <li>🛡️ อำนาจรัฐ: <span id="score-auth"></span></li>
+                <li>🕊️ เสรีภาพ: <span id="score-lib"></span></li>
+                <li>💚 ความชอบธรรม: <span id="score-leg"></span></li>
+            </ul>
+        </div>
+
+        <button class="btn-start" onclick="downloadResult()">📸 บันทึกผลลัพธ์ (PNG)</button>
+        <button class="btn-start" style="background:#95a5a6; margin-left:10px;" onclick="location.reload()">🔄 เล่นใหม่</button>
+    </div>
+
+</div>
+
+<script>
+    // --- Game Variables ---
+    let stats = { auth: 50, lib: 50, leg: 50 };
+    let currentQ = 0;
+    let leaderName = "";
+
+    // --- 10 Quests Database (Political Science Themes) ---
+    const quests = [
+        {
+            topic: "State of Nature",
+            title: "จลาจลกลางเมือง",
+            desc: "เกิดเหตุจลาจลรุนแรง กลุ่มผู้ประท้วงเผาทำลายทรัพย์สินราชการ ประชาชนเริ่มหวาดกลัวและเรียกร้องความปลอดภัย",
+            choices: [
+                { txt: "ประกาศกฎอัยการศึก ส่งทหารเข้าควบคุมพื้นที่ทันที", 
+                  effect: { a: +20, l: -20, g: -10 }, msg: "บ้านเมืองสงบ แต่แลกมาด้วยความหวาดกลัวของประชาชน" },
+                { txt: "ส่งตัวแทนเจรจา เพื่อหาทางออกร่วมกันอย่างสันติ", 
+                  effect: { a: -10, l: +10, g: +15 }, msg: "ใช้เวลานานและดูอ่อนแอในสายตาบางคน แต่ได้ใจมวลชน" }
+            ]
+        },
+        {
+            topic: "Freedom of Speech",
+            title: "ข่าวลือทำลายรัฐบาล",
+            desc: "มีเพจโซเชียลมีเดียปล่อยข่าวโจมตีรัฐบาลอย่างหนัก (ทั้งจริงและเท็จ) ทำให้ความนิยมตกลง",
+            choices: [
+                { txt: "สั่งปิดกั้นการมองเห็นและจับกุมแอดมินเพจ", 
+                  effect: { a: +15, l: -25, g: -15 }, msg: "คุณคุมสื่อได้ แต่ประชาชนเริ่มกระซิบด่าในที่ลับ" },
+                { txt: "ปล่อยให้พูดต่อไป และออกแถลงการณ์ชี้แจงข้อเท็จจริง", 
+                  effect: { a: -5, l: +15, g: +5 }, msg: "คุณแสดงความใจกว้าง แต่ข่าวลือยังคงสร้างความเสียหาย" }
+            ]
+        },
+        {
+            topic: "Surveillance State",
+            title: "ระบบสแกนใบหน้า AI",
+            desc: "ฝ่ายความมั่นคงเสนอให้ติดตั้งกล้อง AI ทั่วเมืองเพื่อจับคนร้ายได้แม่นยำ 100% แต่จะรู้ความเคลื่อนไหวประชาชนทุกคน",
+            choices: [
+                { txt: "อนุมัติโครงการ เพื่อความปลอดภัยสูงสุด", 
+                  effect: { a: +20, l: -30, g: +5 }, msg: "อาชญากรรมลดฮวบ แต่ความเป็นส่วนตัวก็หายไปเช่นกัน" },
+                { txt: "ไม่อนุมัติ เพราะละเมิดสิทธิส่วนบุคคลเกินไป", 
+                  effect: { a: -10, l: +20, g: +5 }, msg: "ประชาชนชื่นชมที่คุณเคารพสิทธิ แต่ตำรวจทำงานยากขึ้น" }
+            ]
+        },
+        {
+            topic: "Rule of Law",
+            title: "ลูกท่านหลานเธอ",
+            desc: "ลูกชายของผู้สนับสนุนเงินทุนพรรคการเมืองของคุณ ขับรถชนคนตาย หลักฐานชัดเจน",
+            choices: [
+                { txt: "แทรกแซงคดี ช่วยให้เขารอดเพื่อรักษาฐานอำนาจ", 
+                  effect: { a: +10, l: -5, g: -30 }, msg: "คุณรักษาพวกพ้องได้ แต่ความศรัทธาต่อกฎหมายพังทลาย" },
+                { txt: "ปล่อยให้เป็นไปตามกระบวนการยุติธรรมอย่างเคร่งครัด", 
+                  effect: { a: -15, l: +10, g: +25 }, msg: "คุณเสียผู้สนับสนุนรายใหญ่ แต่ได้ความนับถือจากสังคม" }
+            ]
+        },
+        {
+            topic: "Welfare State",
+            title: "ภาษีคนรวย",
+            desc: "กลุ่ม NGO เรียกร้องให้เก็บภาษีคนรวยเพิ่ม เพื่อนำมาทำรัฐสวัสดิการช่วยคนจน",
+            choices: [
+                { txt: "เห็นด้วย เก็บภาษีอัตราก้าวหน้าแบบเข้มข้น", 
+                  effect: { a: -5, l: +5, g: +20 }, msg: "คนจนสรรเสริญ แต่กลุ่มทุนเริ่มขู่ย้ายฐานการผลิต" },
+                { txt: "ปฏิเสธ เน้นส่งเสริมการลงทุนเพื่อให้เงินไหลลงสู่ข้างล่าง", 
+                  effect: { a: +10, l: +5, g: -10 }, msg: "เศรษฐกิจเติบโต แต่ช่องว่างความเหลื่อมล้ำถ่างกว้างขึ้น" }
+            ]
+        },
+        {
+            topic: "Minority Rights",
+            title: "ข้อเรียกร้องแบ่งแยกดินแดน",
+            desc: "ชนกลุ่มน้อยในพื้นที่ชายแดนเรียกร้องสิทธิ์ในการปกครองตนเอง เนื่องจากวัฒนธรรมที่แตกต่าง",
+            choices: [
+                { txt: "ให้สิทธิ์ปกครองตนเอง (Autonomy) ภายใต้รัฐธรรมนูญ", 
+                  effect: { a: -20, l: +20, g: +10 }, msg: "ลดความขัดแย้ง แต่อำนาจส่วนกลางอ่อนแอลง" },
+                { txt: "ส่งกองกำลังเข้าควบคุม ยืนยันรัฐเดี่ยวแบ่งแยกไม่ได้", 
+                  effect: { a: +25, l: -20, g: -15 }, msg: "รักษาอธิปไตยไว้ได้ แต่สร้างแผลใจที่ยาวนาน" }
+            ]
+        },
+        {
+            topic: "Checks & Balances",
+            title: "ศาลรัฐธรรมนูญวินิจฉัยสวนทาง",
+            desc: "ศาลฯ มีคำสั่งระงับนโยบายสำคัญที่คุณหาเสียงไว้ โดยอ้างว่าขัดต่อกฎหมาย",
+            choices: [
+                { txt: "ยอมรับคำตัดสิน แม้จะไม่เห็นด้วย", 
+                  effect: { a: -10, l: +10, g: +15 }, msg: "คุณรักษาระบบถ่วงดุลอำนาจไว้ได้ แม้จะเจ็บปวด" },
+                { txt: "ปลุกระดมมวลชนกดดันศาล อ้างเจตจำนงประชาชน", 
+                  effect: { a: +15, l: -10, g: -20 }, msg: "คุณแสดงพลังอำนาจ แต่ทำลายความเป็นอิสระของตุลาการ" }
+            ]
+        },
+        {
+            topic: "Foreign Policy",
+            title: "ข้อเสนอจากมหาอำนาจ",
+            desc: "มหาอำนาจ A เสนอเงินกู้มหาศาลเพื่อสร้างรถไฟความเร็วสูง แลกกับสิทธิ์สัมปทานที่ดิน 99 ปี",
+            choices: [
+                { txt: "รับข้อเสนอ เพื่อการพัฒนาที่ก้าวกระโดด", 
+                  effect: { a: +10, l: -5, g: -10 }, msg: "ประเทศเจริญขึ้นทันตา แต่เสียอธิปไตยทางเศรษฐกิจ" },
+                { txt: "ปฏิเสธ และพยายามระดมทุนในประเทศแทน", 
+                  effect: { a: -5, l: +5, g: +10 }, msg: "การพัฒนาล่าช้า แต่เรารักษาผืนแผ่นดินไว้ได้" }
+            ]
+        },
+        {
+            topic: "Crisis Management",
+            title: "โรคระบาดอุบัติใหม่",
+            desc: "ไวรัสระบาดหนัก แพทย์แนะนำให้ Lockdown ประเทศทันที ซึ่งจะทำลายเศรษฐกิจ",
+            choices: [
+                { txt: "สั่ง Lockdown เต็มรูปแบบ ห้ามออกจากบ้าน", 
+                  effect: { a: +25, l: -35, g: +5 }, msg: "คุมโรคได้อยู่หมัด แต่ประชาชนเดือดร้อนเรื่องปากท้องสุดๆ" },
+                { txt: "ปล่อยให้ใช้ชีวิตตามปกติ (Herd Immunity) เน้นรักษา", 
+                  effect: { a: -10, l: +15, g: -20 }, msg: "เศรษฐกิจเดินต่อได้ แต่โรงพยาบาลล้นและมีคนตายจำนวนมาก" }
+            ]
+        },
+        {
+            topic: "Succession",
+            title: "การสืบทอดอำนาจ",
+            desc: "ใกล้หมดวาระการดำรงตำแหน่ง คะแนนเสียงของคุณกำลังดีมาก แต่กฎหมายกำหนดวาระไว้",
+            choices: [
+                { txt: "แก้กฎหมาย/รัฐธรรมนูญ เพื่อให้อยู่ต่อได้", 
+                  effect: { a: +30, l: -20, g: -30 }, msg: "คุณได้อยู่ต่อสมใจ แต่ถูกจารึกว่าเป็นเผด็จการ" },
+                { txt: "ก้าวลงจากตำแหน่งอย่างสง่างาม ส่งไม้ต่อให้คนรุ่นใหม่", 
+                  effect: { a: -30, l: +10, g: +40 }, msg: "คุณเสียอำนาจ แต่ได้เป็นรัฐบุรุษในตำนาน" }
+            ]
+        }
+    ];
+
+    // --- Functions ---
+
+    function startGame() {
+        const name = document.getElementById('leader-name').value;
+        if(!name) { alert("กรุณาลงนามในสมุดเพื่อรับตำแหน่ง"); return; }
+        leaderName = name;
+        
+        document.getElementById('step-intro').classList.remove('active');
+        document.getElementById('step-game').classList.add('active');
+        renderQuest();
+        updateStats();
+    }
+
+    function updateStats() {
+        // Clamp values 0-100
+        stats.auth = Math.max(0, Math.min(100, stats.auth));
+        stats.lib = Math.max(0, Math.min(100, stats.lib));
+        stats.leg = Math.max(0, Math.min(100, stats.leg));
+
+        document.getElementById('val-auth').innerText = stats.auth;
+        document.getElementById('bar-auth').style.width = stats.auth + "%";
+        
+        document.getElementById('val-lib').innerText = stats.lib;
+        document.getElementById('bar-lib').style.width = stats.lib + "%";
+
+        document.getElementById('val-leg').innerText = stats.leg;
+        document.getElementById('bar-leg').style.width = stats.leg + "%";
+    }
+
+    function renderQuest() {
+        if(currentQ >= quests.length) {
+            endGame();
+            return;
+        }
+
+        const q = quests[currentQ];
+        document.getElementById('quest-num').innerText = currentQ + 1;
+        document.getElementById('quest-topic').innerText = q.topic;
+        document.getElementById('quest-title').innerText = q.title;
+        document.getElementById('quest-desc').innerText = q.desc;
+
+        const container = document.getElementById('choices-area');
+        container.innerHTML = "";
+        
+        q.choices.forEach(c => {
+            const btn = document.createElement('button');
+            btn.className = 'btn-choice';
+            btn.innerHTML = `👉 ${c.txt}`;
+            btn.onclick = () => {
+                applyEffect(c.effect);
+                // อาจจะใส่ Alert บอกผลลัพธ์สั้นๆ ก็ได้ถ้าต้องการ
+                currentQ++;
+                renderQuest();
+            };
+            container.appendChild(btn);
+        });
+    }
+
+    function applyEffect(eff) {
+        stats.auth += eff.a;
+        stats.lib += eff.l;
+        stats.leg += eff.g;
+        updateStats();
+    }
+
+    function endGame() {
+        document.getElementById('step-game').classList.remove('active');
+        document.getElementById('step-result').classList.add('active');
+
+        document.getElementById('res-leader').innerText = `ผู้นำ: ${leaderName}`;
+        document.getElementById('score-auth').innerText = stats.auth;
+        document.getElementById('score-lib').innerText = stats.lib;
+        document.getElementById('score-leg').innerText = stats.leg;
+
+        // Analysis Logic
+        let title = "";
+        let desc = "";
+        let icon = "";
+
+        // Conditions
+        if (stats.leg < 30) {
+            title = "รัฐล้มเหลว (Failed State) / รัฐประหาร";
+            desc = "ประชาชนหมดศรัทธาในตัวคุณ เกิดการจลาจลทั่วเมือง รัฐบาลล่มสลายเพราะขาดความชอบธรรม";
+            icon = "🔥";
+        } else if (stats.auth > 80 && stats.lib < 30) {
+            title = "รัฐเผด็จการเบ็ดเสร็จ (Totalitarian State)";
+            desc = "คุณควบคุมทุกอย่างได้เบ็ดเสร็จ ประชาชนหวาดกลัวแต่ไม่กล้าหือ รัฐมั่นคงแต่ไร้วิญญาณเสรี";
+            icon = "👮‍♂️";
+        } else if (stats.auth < 30 && stats.lib > 80) {
+            title = "อนาธิปไตย (Anarchy)";
+            desc = "เสรีภาพเบ่งบานจนไร้ขอบเขต กฎหมายไม่ศักดิ์สิทธิ์ อาชญากรรมพุ่งสูง รัฐอ่อนแอเกินกว่าจะคุ้มครองใครได้";
+            icon = "🌪️";
+        } else if (stats.leg > 70 && stats.auth > 40 && stats.lib > 40) {
+            title = "รัฐประชาธิปไตยที่เข้มแข็ง (Strong Democracy)";
+            desc = "สุดยอด! คุณรักษาสมดุลระหว่างอำนาจและเสรีภาพได้ดีเยี่ยม ประชาชนศรัทธาและบ้านเมืองสงบสุข";
+            icon = "🏛️";
+        } else {
+            title = "รัฐกึ่งประชาธิปไตย (Hybrid Regime)";
+            desc = "คุณประคองตัวรอดมาได้แบบกระท่อนกระแท่น มีทั้งคนรักและคนเกลียด ยังมีความขัดแย้งรออยู่ในอนาคต";
+            icon = "⚖️";
+        }
+
+        document.getElementById('end-title').innerText = title;
+        document.getElementById('end-desc').innerText = desc;
+        document.getElementById('end-icon').innerText = icon;
+    }
+
+    function downloadResult() {
+        const element = document.getElementById("game-ui");
+        const buttons = element.querySelectorAll("button");
+        buttons.forEach(b => b.style.display = 'none');
+        
+        html2canvas(element).then(canvas => {
+            const link = document.createElement("a");
+            link.download = `PolSci-Result-${leaderName}.png`;
+            link.href = canvas.toDataURL();
+            link.click();
+            buttons.forEach(b => b.style.display = 'inline-block');
+        });
+    }
+
+</script>
+
+</body>
+</html>
